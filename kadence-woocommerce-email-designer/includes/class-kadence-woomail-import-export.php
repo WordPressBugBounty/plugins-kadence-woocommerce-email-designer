@@ -117,6 +117,17 @@ To reset your password, visit the following address:";s:31:"kt_woomail[email_loa
 		}
 
 		/**
+		 * Sanitizes an imported option value, keeping only scalar data.
+		 *
+		 * @since 1.5.19.2
+		 * @param mixed $value The imported value.
+		 * @return mixed The sanitized value.
+		 */
+		private static function sanitize_import_value( $value ) {
+			return is_scalar( $value ) ? $value : null;
+		}
+
+		/**
 	 	 * Check to see if we need to do an export or import.
 	 	 * @param object $wp_customize An instance of WP_Customize_Manager.
 		 * @return void
@@ -255,7 +266,7 @@ To reset your password, visit the following address:";s:31:"kt_woomail[email_loa
 						'type'			=> 'option',
 						'capability'	=> Kadence_Woomail_Designer::get_admin_capability(),
 					) );
-					$option->import( $option_value );
+					$option->import( self::sanitize_import_value( $option_value ) );
 				}
 			}
 			// Call the customize_save action.
@@ -347,7 +358,7 @@ To reset your password, visit the following address:";s:31:"kt_woomail[email_loa
 						'capability'	=> Kadence_Woomail_Designer::get_admin_capability(),
 					) );
 
-					$option->import( $option_value );
+					$option->import( self::sanitize_import_value( $option_value ) );
 				}
 			}
 
