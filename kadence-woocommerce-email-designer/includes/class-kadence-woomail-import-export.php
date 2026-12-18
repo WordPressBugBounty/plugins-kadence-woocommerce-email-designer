@@ -106,14 +106,21 @@ To reset your password, visit the following address:";s:31:"kt_woomail[email_loa
 		}
 
 		/**
-		 * Validates if an option key is allowed to be imported using the same logic as the export function
-		 * Only allows options containing 'kt_woomail' or those explicitly listed in $woo_core_options.
+		 * Checks if an option key can be imported or exported.
+		 * Only allows the plugin's own settings and those listed in $woo_core_options.
+		 *
+		 * @since 1.5.17
+		 * @since 1.5.20 Matches the plugin's own setting keys exactly.
 		 *
 		 * @param string $option_key The option key to validate.
 		 * @return bool True if the option is allowed, false otherwise.
 		 */
 		private static function is_allowed_option( $option_key ) {
-			return ( stristr( $option_key, 'kt_woomail' ) || in_array( $option_key, self::$woo_core_options ) );
+			if ( in_array( $option_key, self::$woo_core_options, true ) ) {
+				return true;
+			}
+
+			return 1 === preg_match( '/^kt_woomail\[[^\[\]]+\]$/D', $option_key );
 		}
 
 		/**
@@ -171,7 +178,7 @@ To reset your password, visit the following address:";s:31:"kt_woomail[email_loa
 			$settings = $wp_customize->settings();
 
 			foreach ( $settings as $key => $setting ) {
-				if ( stristr( $key, 'kt_woomail' ) || in_array( $key, self::$woo_core_options ) ) {
+				if ( self::is_allowed_option( $key ) ) {
 					// to prevent issues we don't want to export the order id.
 					if ( $key != 'kt_woomail[preview_order_id]' ) {
 						$data['options'][ $key ] = $setting->value();
