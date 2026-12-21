@@ -29,7 +29,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 		<title><?php echo __( 'Email Designer', 'kadence-woocommerce-email-designer' ); ?></title>
 
-		<style type="text/css" id="kadence_woomail_designer_custom_css"><?php echo Kadence_Woomail_Customizer::opt( 'custom_css' ); ?>.woocommerce-store-notice.demo_store, .mfp-hide {display: none;}</style>
+		<style type="text/css" id="kadence_woomail_designer_custom_css"><?php echo Kadence_Woomail_Customizer::neutralize_css( Kadence_Woomail_Customizer::opt( 'custom_css' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- CSS inside a style element; tag openers are escaped. ?>.woocommerce-store-notice.demo_store, .mfp-hide {display: none;}</style>
 
 	</head>
 

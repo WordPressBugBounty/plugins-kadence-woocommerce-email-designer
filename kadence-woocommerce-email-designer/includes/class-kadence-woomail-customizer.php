@@ -437,6 +437,8 @@ if ( ! class_exists( 'Kadence_Woomail_Customizer' ) ) {
 		/**
 		 * Add settings
 		 *
+		 * @since 1.5.20.1 Applies the sanitize callback a setting declares.
+		 *
 		 * @access public
 		 * @param object $wp_customize
 		 * @return void
@@ -453,10 +455,7 @@ if ( ! class_exists( 'Kadence_Woomail_Customizer' ) ) {
 						'transport'     => isset( $setting['transport'] ) ? $setting['transport'] : 'postMessage',
 						'capability'    => Kadence_Woomail_Designer::get_admin_capability(),
 						'default'       => isset( $setting['default'] ) ? $setting['default'] : '',
-						'sanitize_callback' => isset( $settings['sanitize_callback'] ) ? array(
-							'WP_Customize_' . $setting['control_type'] . 'Control',
-							$settings['sanitize_callback'],
-						) : '',
+						'sanitize_callback' => ( isset( $setting['sanitize_callback'] ) && is_callable( $setting['sanitize_callback'] ) ) ? $setting['sanitize_callback'] : '',
 					)
 				);
 			}
@@ -858,7 +857,68 @@ if ( ! class_exists( 'Kadence_Woomail_Customizer' ) ) {
 			}
 
 			// Return styles string
-			return $styles;
+			return self::neutralize_css( $styles );
+		}
+
+		/**
+		 * Matches the start of an HTML tag, closing tag, comment or declaration.
+		 *
+		 * @since 1.5.20.1
+		 *
+		 * @var string
+		 */
+		const MARKUP_PATTERN = '#<[/!?a-z]#i';
+
+		/**
+		 * Refuses Custom CSS that contains markup.
+		 *
+		 * Used as the setting's sanitize callback, so the customizer shows the message and does not save the value.
+		 *
+		 * @since 1.5.20.1
+		 *
+		 * @param mixed $css The submitted Custom CSS.
+		 * @return mixed|WP_Error The CSS unchanged, or an error when it contains markup.
+		 */
+		public static function sanitize_custom_css( $css ) {
+			if ( is_string( $css ) && 1 === preg_match( self::MARKUP_PATTERN, $css ) ) {
+				return new WP_Error( 'illegal_markup', __( 'Custom CSS cannot contain HTML tags.', 'kadence-woocommerce-email-designer' ) );
+			}
+
+			return $css;
+		}
+
+		/**
+		 * Makes CSS safe to print inside a style element.
+		 *
+		 * A "<" that starts a tag is written as the CSS escape for the same character, so text such as
+		 * content: "<b>" still reads the same in the browser, but the CSS can no longer close the element.
+		 * A "<" that was already escaped with a backslash keeps its meaning.
+		 * CSS without markup is returned unchanged.
+		 *
+		 * @since 1.5.20.1
+		 *
+		 * @param mixed $css The CSS.
+		 * @return string The CSS with tag openers escaped.
+		 */
+		public static function neutralize_css( $css ) {
+			if ( ! is_string( $css ) ) {
+				return '';
+			}
+
+			$escaped = preg_replace_callback(
+				'#(\\\\*)<(?=[/!?a-z])#i',
+				static function ( $matches ) {
+					$backslashes = strlen( $matches[1] );
+
+					/* An odd run ends in a CSS escape for "<", so that backslash is dropped: the escape written below replaces it. */
+					$kept = 1 === $backslashes % 2 ? $backslashes - 1 : $backslashes;
+
+					return str_repeat( '\\', $kept ) . '\\3C ';
+				},
+				$css
+			);
+
+			return is_string( $escaped ) ? $escaped : '';
 		}
 
 		/**

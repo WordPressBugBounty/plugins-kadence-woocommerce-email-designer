@@ -2722,6 +2722,7 @@ if ( ! class_exists( 'Kadence_Woomail_Settings' ) ) {
 						'selectors'   => array(
 							'style#kadence_woomail_designer_custom_css',
 						),
+						'sanitize_callback' => array( 'Kadence_Woomail_Customizer', 'sanitize_custom_css' ),
 					),
 					'import_export' => array(
 						'title'         => __( 'Import Export', 'kadence-woocommerce-email-designer' ),
